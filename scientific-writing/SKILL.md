@@ -46,7 +46,19 @@ Use `references/section-guide.md` for content, `references/acs-template-layout.m
 Format in ACS style with CASSI journal abbreviations (`references/acs-references.md`), numbered as superscripts in order of first citation, unless clean-writing is loaded and sets the format.
 
 ### 5. Self-review and pre-submission check
-Run `references/self-review.md`: a simulated three-reviewer critique (editor for JACS fit, ML reviewer, catalysis reviewer), then the JACS pre-submission checklist. Report issues as CRITICAL / MAJOR / MINOR with location and a concrete fix. Do not rewrite sound text that has no problem.
+When the manuscript exists as a .docx, .md or .txt file and Python 3.9+ is available, run the check scripts first and use their output as evidence (see "Check scripts" below). Then run `references/self-review.md`: a simulated three-reviewer critique (editor for JACS fit, ML reviewer, catalysis reviewer), then the JACS pre-submission checklist. Report issues as CRITICAL / MAJOR / MINOR with location and a concrete fix. Do not rewrite sound text that has no problem. Script flags are prompts to look, not verdicts: read the passage before reporting a flag.
+
+## Check scripts
+Standard-library Python, offline unless stated. Run from any folder; pass the manuscript path. Save `.doc` as `.docx` first.
+
+| Script | What it checks |
+|---|---|
+| `python scripts/audit_manuscript.py paper.docx [--type communication]` | Title rules, abstract length, Communication word count or Article page estimate, leftover `[MISSING]`/`[CHECK]`/`[CITE-CHECK]`/TODO flags, figures/tables/schemes cited vs captioned and in order, undefined abbreviations, back-matter items (SI description, competing interests, funding, AI disclosure, data availability), unit spacing |
+| `python scripts/check_references.py paper.docx [--refs refs.txt]` | Citation order of first appearance, uncited or missing references, list numbering, ACS entry format, CASSI abbreviations for common journals, duplicate DOIs/titles |
+| `python scripts/check_references.py paper.docx --crossref [--find-doi]` | Optional online check against Crossref. `--crossref` sends only DOIs; `--find-doi` sends the text of reference entries that lack a DOI. Ask the user before using either. |
+| `python scripts/check_numbers.py paper.docx [--si si.docx]` | Values in the abstract and conclusions that are missing from, or slightly different to, the main text, tables and SI; text values that disagree with tables |
+
+Add `--json` to any script for machine-readable output.
 
 ## Output conventions
 - Give drafted text ready to paste into the ACS Word template, with the section heading numbers used in the model paper (1. INTRODUCTION, 2. MATERIALS AND METHODS, 2.1. ..., 3. RESULTS AND DISCUSSION, 4. CONCLUSIONS).
@@ -66,3 +78,4 @@ Run `references/self-review.md`: a simulated three-reviewer critique (editor for
 | `references/clear-writing.md` | Plain, precise scientific prose; patterns to avoid (skip if clean-writing is loaded) |
 | `references/self-review.md` | Reviewer-style critique and JACS pre-submission checklist |
 | `assets/manuscript-skeleton.md` | Empty JACS Article skeleton to start a draft |
+| `scripts/` | Check scripts (see above); `manuscript_io.py` is their shared reader |

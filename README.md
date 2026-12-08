@@ -10,6 +10,7 @@
 - **JACS/ACS rules**: title, abstract, TOC graphic, Supporting Information descriptions, data policy, graphics specifications, author information, funding, AI-use disclosure and cover letter.
 - **References**: ACS reference format, CASSI abbreviations and citation checks.
 - **Self-review**: a simulated three-reviewer critique (JACS editor, ML reviewer, catalysis reviewer) and a JACS pre-submission checklist.
+- **Check scripts** (Python, standard library only): a manuscript audit, a reference and citation-order check with optional Crossref DOI verification, and a number-consistency check between the abstract, text, tables and SI.
 - **Safety rules**: Claude must not invent data, numbers or references. It marks gaps as `[MISSING]`, `[CHECK]` or `[CITE-CHECK]`, and it does not send unpublished text to outside services.
 
 ## Repository layout
@@ -28,7 +29,13 @@ scientific-writing/              the skill folder (install this)
     self-review.md               reviewer critique and submission checklist
   assets/
     manuscript-skeleton.md       empty JACS Article skeleton
+  scripts/
+    audit_manuscript.py          length, flags, figure/table citations, abbreviations, back matter
+    check_references.py          citation order, ACS format, optional Crossref check
+    check_numbers.py             abstract/conclusion numbers vs text, tables and SI
+    manuscript_io.py             shared .docx/.md/.txt reader
 dist/scientific-writing.zip      ready-to-upload zip of the skill folder
+examples/sample_manuscript.md    fictional manuscript with deliberate errors, for testing the scripts
 ```
 
 ## Installation
@@ -83,6 +90,32 @@ Tips:
 - Verify every reference Claude formats against the publisher page before submission.
 - Always check the live JACS author guide before you submit. Journal rules change, and this skill reflects the guide dated 5 October 2026.
 - ACS requires you to disclose AI-assisted writing in the Acknowledgments.
+
+### Running the check scripts yourself
+Claude runs these during a pre-submission check, but you can also run them directly. They need Python 3.9 or newer and nothing else (no pip installs). They read `.docx`, `.md` and `.txt`; save an old `.doc` file as `.docx` first.
+
+```bash
+cd scientific-writing/scripts
+python audit_manuscript.py "my paper.docx"                    # add --type communication for a Communication
+python check_references.py "my paper.docx"                    # add --refs refs.txt if the list is a separate file
+python check_numbers.py "my paper.docx" --si "my SI.docx"
+python check_references.py "my paper.docx" --crossref         # optional, online: sends only DOIs to Crossref
+```
+
+To try them, run any script on `examples/sample_manuscript.md`, a short fictional manuscript with deliberate errors.
+
+Example output of `check_numbers.py`:
+
+```
+[MISMATCH] abstract 61.2 % ('... gave a C5+ selectivity of 61.2% at ...') vs main table 1 61.7 % ('K(2)Fe(20)Mn(5)/ZrO2 | S_C5+ (%): 61.7')
+[NOT FOUND] abstract 412 count:data points ('... model on 412 data points from 96 ...') does not appear in the main text, tables.
+```
+
+Notes:
+- Everything runs on your computer. Only `--crossref` and `--find-doi` go online, and they contact only api.crossref.org: `--crossref` sends DOIs, and `--find-doi` sends the text of reference entries that have no DOI. Manuscript text is never sent.
+- The scripts find sections from headings (ABSTRACT, 1. INTRODUCTION, ..., REFERENCES) or from the ACS template's Word styles. Captions should start with "Figure 1." / "Table 1.".
+- Citations are read from Word superscripts, `^1,2^`, `<sup>1</sup>` or `[1]`.
+- A flag is a prompt to look, not a verdict. Two numbers can differ for a good reason.
 
 ### Using it with a prose-style skill
 If you also use a separate writing-style skill (for example one named `clean-writing`), that skill wins on prose style and reference format. This skill then supplies structure, reporting standards and checks.
